@@ -1,0 +1,491 @@
+# ============================================
+# AI Forex Trading Bot - Complete Configuration
+# Target Win Rate: 70%+
+# ============================================
+
+# ============================================
+# SYSTEM CONFIGURATION
+# ============================================
+system:
+  name: "AI Forex Trading Bot"
+  version: "1.0.0"
+  environment: "production"  # development, staging, production
+  log_level: "INFO"
+  timezone: "UTC"
+  
+# ============================================
+# TRADING PARAMETERS
+# ============================================
+trading:
+  # Core settings
+  initial_capital: 10000.0
+  base_currency: "USD"
+  
+  # Risk limits
+  max_position_size: 0.15      # 15% of capital max per position
+  risk_per_trade: 0.02          # 2% risk per trade
+  max_daily_loss: 0.05          # 5% daily loss limit
+  max_drawdown: 0.15            # 15% absolute drawdown limit
+  max_correlation: 0.7          # Max correlation between positions
+  
+  # Performance targets
+  target_win_rate: 0.70         # 70% win rate target
+  min_profit_factor: 1.75       # Minimum acceptable profit factor
+  target_sharpe_ratio: 2.0      # Target Sharpe ratio
+  
+  # Signal requirements
+  min_confidence: 0.65          # Minimum prediction confidence
+  min_rr_ratio: 2.0             # Minimum risk-reward ratio
+  max_concurrent_trades: 5      # Maximum open positions
+  max_daily_trades: 20          # Maximum trades per day
+
+# ============================================
+# FOREX SYMBOLS CONFIGURATION
+# ============================================
+symbols:
+  active_pairs:
+    - "EUR/USD"
+    - "GBP/USD"
+    - "USD/JPY"
+    - "AUD/USD"
+    - "USD/CAD"
+    - "NZD/USD"
+    - "USD/CHF"
+  
+  # Symbol-specific parameters
+  pair_configs:
+    EUR/USD:
+      min_spread: 0.0001
+      max_spread: 0.0003
+      typical_volatility: 0.005
+      lot_size: 100000
+      pip_digits: 5
+      trading_hours: "24/5"
+    
+    GBP/USD:
+      min_spread: 0.0001
+      max_spread: 0.0004
+      typical_volatility: 0.007
+      lot_size: 100000
+      pip_digits: 5
+      trading_hours: "24/5"
+    
+    USD/JPY:
+      min_spread: 0.01
+      max_spread: 0.03
+      typical_volatility: 0.004
+      lot_size: 100000
+      pip_digits: 3
+      trading_hours: "24/5"
+    
+    default:
+      min_spread: 0.0002
+      max_spread: 0.0005
+      typical_volatility: 0.006
+      lot_size: 100000
+      pip_digits: 5
+      trading_hours: "24/5"
+
+# ============================================
+# TIMEFRAME CONFIGURATION
+# ============================================
+timeframes:
+  primary: "15m"
+  secondary: "1h"
+  tertiary: "4h"
+  
+  available:
+    - "1m"
+    - "5m"
+    - "15m"
+    - "30m"
+    - "1h"
+    - "4h"
+    - "1d"
+    - "1w"
+  
+  # Candle counts for calculations
+  candle_counts:
+    short_term: 50
+    medium_term: 200
+    long_term: 500
+    training: 5000
+
+# ============================================
+# MODEL CONFIGURATION
+# ============================================
+models:
+  # XGBoost Primary Model
+  xgboost:
+    enabled: true
+    weight: 0.5
+    params:
+      n_estimators: 300
+      max_depth: 6
+      learning_rate: 0.01
+      subsample: 0.8
+      colsample_bytree: 0.8
+      objective: "binary:logistic"
+      eval_metric: ["logloss", "auc"]
+      random_state: 42
+      n_jobs: -1
+  
+  # Ensemble Model (Random Forest + Logistic Regression)
+  ensemble:
+    enabled: true
+    weight: 0.3
+    random_forest:
+      n_estimators: 200
+      max_depth: 10
+      min_samples_split: 5
+    logistic_regression:
+      C: 1.0
+      max_iter: 1000
+  
+  # Adaptive Online Learner
+  adaptive:
+    enabled: true
+    weight: 0.2
+    params:
+      loss: "log_loss"
+      penalty: "l2"
+      alpha: 0.0001
+      learning_rate: "adaptive"
+      eta0: 0.01
+  
+  # Deep Learning (Optional)
+  deep_learning:
+    enabled: false
+    model_type: "lstm"  # lstm, transformer
+    params:
+      hidden_units: 128
+      num_layers: 2
+      dropout: 0.2
+      learning_rate: 0.001
+  
+  # Training settings
+  training:
+    retrain_interval: 100        # Retrain every N trades
+    walk_forward_folds: 3        # TimeSeriesSplit folds
+    validation_split: 0.2
+    early_stopping_rounds: 50
+    min_training_samples: 1000
+    feature_window: 100          # Lookback window for features
+
+# ============================================
+# FEATURE ENGINEERING
+# ============================================
+features:
+  # Technical indicators
+  technical:
+    rsi_periods: [7, 14, 21]
+    macd:
+      fast: 12
+      slow: 26
+      signal: 9
+    bollinger:
+      period: 20
+      std_dev: 2
+    moving_averages: [9, 21, 50, 100, 200]
+    atr_period: 14
+    adx_period: 14
+    ichimoku:
+      conversion: 9
+      base: 26
+      span: 52
+  
+  # Price features
+  price:
+    return_periods: [1, 5, 10, 20, 50]
+    log_returns: true
+    price_position_periods: [20, 50, 100]
+  
+  # Volume features
+  volume:
+    enabled: true
+    sma_period: 20
+    volume_ratio: true
+    cumulative_delta: true
+  
+  # Time features
+  time:
+    hour_encoding: "sin_cos"    # sin_cos, cyclical
+    day_of_week: true
+    month: true
+    session_based: true
+    sessions:
+      - name: "asia"
+        hours: [0, 8]
+      - name: "london"
+        hours: [8, 16]
+      - name: "new_york"
+        hours: [13, 22]
+  
+  # Market regime detection
+  regime:
+    adx_threshold: 25
+    volatility_lookback: 50
+    regime_labels: ["trending", "ranging", "volatile"]
+
+# ============================================
+# RISK MANAGEMENT
+# ============================================
+risk:
+  # Position sizing
+  position_sizing:
+    method: "kelly"              # kelly, fixed, volatility
+    kelly_fraction: 0.25        # Use quarter Kelly
+    max_leverage: 10            # 10:1 maximum
+    volatility_scaling: true
+  
+  # Stop Loss / Take Profit
+  sl_tp:
+    base_sl_atr: 1.5            # Stop loss multiplier
+    base_tp_atr: 3.0            # Take profit multiplier
+    max_sl_pips: 100
+    min_sl_pips: 10
+    trailing_stop: true
+    trailing_activation: 0.01    # Activate after 1% profit
+    trailing_distance: 0.005     # 0.5% trailing distance
+  
+  # Portfolio risk
+  portfolio:
+    max_correlated_exposure: 0.25
+    max_sector_exposure: 0.40
+    max_daily_loss: 0.05
+    max_weekly_loss: 0.10
+    position_concentration: 0.30  # Max single position % of portfolio
+  
+  # Risk limits by symbol
+  symbol_limits:
+    EUR/USD:
+      max_position: 0.20
+      daily_trades: 10
+    default:
+      max_position: 0.15
+      daily_trades: 8
+
+# ============================================
+# BROKER CONFIGURATION
+# ============================================
+broker:
+  # Supported brokers: oanda, interactive_brokers, binance, mt5
+  type: "oanda"
+  
+  oanda:
+    api_url: "https://api-fxtrade.oanda.com/v3"
+    streaming_url: "https://stream-fxtrade.oanda.com/v3"
+    account_type: "practice"   # practice, live
+    max_retries: 3
+    retry_delay: 1
+    timeout: 30
+  
+  interactive_brokers:
+    host: "localhost"
+    port: 7497                  # 7497 for TWS, 4002 for IB Gateway
+    client_id: 1
+    connect_timeout: 10
+  
+  mt5:
+    host: "localhost"
+    port: 1883                  # MQTT port
+    username: ""
+    password: ""
+    terminal_path: "C:/Program Files/MetaTrader 5"
+
+# ============================================
+# DATABASE CONFIGURATION
+# ============================================
+database:
+  influxdb:
+    url: "http://localhost:8086"
+    token: "your_influxdb_token"
+    org: "forex_trading"
+    bucket: "market_data"
+    retention_policy: "30d"
+    
+  redis:
+    host: "localhost"
+    port: 6379
+    db: 0
+    password: ""
+    decode_responses: true
+  
+  timescaledb:
+    enabled: false
+    host: "localhost"
+    port: 5432
+    database: "forex_db"
+    user: "postgres"
+    password: ""
+
+# ============================================
+# LOGGING CONFIGURATION
+# ============================================
+logging:
+  level: "INFO"
+  format: "detailed"           # simple, detailed, json
+  
+  file_output:
+    enabled: true
+    directory: "logs"
+    max_size_mb: 100
+    retention_days: 30
+    compression: true
+  
+  console_output:
+    enabled: true
+    colorize: true
+  
+  cloud_logging:
+    enabled: false
+    provider: "datadog"       # datadog, sentry, logstash
+    api_key: ""
+    app_key: ""
+
+# ============================================
+# MONITORING & ALERTS
+# ============================================
+monitoring:
+  # Metrics collection
+  metrics:
+    enabled: true
+    collection_interval: 60    # seconds
+    prometheus_port: 9090
+    
+  # Dashboard
+  dashboard:
+    enabled: true
+    platform: "grafana"
+    url: "http://localhost:3000"
+    refresh_rate: 30           # seconds
+  
+  # Alerts
+  alerts:
+    enabled: true
+    channels: ["email", "telegram", "slack"]
+    
+    conditions:
+      max_daily_loss: 0.05
+      max_drawdown: 0.15
+      max_consecutive_losses: 5
+      min_daily_trades: 2
+      kill_switch_engaged: true
+    
+    email:
+      smtp_server: "smtp.gmail.com"
+      smtp_port: 587
+      sender: "trading@example.com"
+      recipients: ["admin@example.com"]
+    
+    telegram:
+      bot_token: ""
+      chat_id: ""
+    
+    slack:
+      webhook_url: ""
+
+# ============================================
+# BACKTESTING CONFIGURATION
+# ============================================
+backtesting:
+  default_start: "2024-01-01"
+  default_end: "2024-12-31"
+  
+  # Execution simulation
+  spread: "dynamic"            # dynamic, fixed
+  slippage: 0.0001            # 1 pip slippage
+  commission: 0.000           # Commission per lot
+  margin_requirement: 0.02    # 2% margin
+  
+  # Settings
+  use_walk_forward: true
+  walk_forward_window: "3m"
+  parallel: true
+  random_seed: 42
+
+# ============================================
+# UI & VISUALIZATION
+# ============================================
+ui:
+  enabled: true
+  port: 8501                   # Streamlit default
+  theme: "dark"
+  
+  features:
+    realtime_chart: true
+    order_book: false
+    performance_metrics: true
+    trade_history: true
+    model_explainability: true
+
+# ============================================
+# API & INTEGRATIONS
+# ============================================
+integrations:
+  news_api:
+    provider: "alphavantage"   # alphavantage, finnhub, newsapi
+    api_key: ""
+    sources: ["forex", "economic", "central_bank"]
+    fetch_interval: 300         # seconds
+  
+  sentiment:
+    enabled: false
+    provider: "cryptopanic"
+    sources: ["twitter", "reddit", "news"]
+    weight: 0.1
+  
+  economic_calendar:
+    enabled: true
+    provider: "fxstreet"
+    high_impact_filter: true
+
+# ============================================
+# FALLBACK & SAFETY
+# ============================================
+safety:
+  # Kill switch conditions
+  kill_switch:
+    max_daily_loss: 0.05
+    max_daily_drawdown: 0.10
+    max_weekly_loss: 0.15
+    consecutive_losses: 10
+    manual_override: true
+    
+  # Circuit breakers
+  circuit_breakers:
+    enabled: true
+    cooldown_minutes: 15
+    backoff_multiplier: 2
+    max_cooldown_minutes: 120
+  
+  # Emergency actions
+  emergency:
+    flatten_positions_on_kill: true
+    cancel_all_orders: true
+    notify_admin: true
+    save_model_state: true
+
+# ============================================
+# ADVANCED SETTINGS
+# ============================================
+advanced:
+  # Performance optimization
+  performance:
+    use_async: true
+    connection_pool_size: 10
+    cache_ttl_seconds: 60
+    batch_processing: true
+  
+  # Feature flags
+  features:
+    use_ensemble: true
+    use_adaptive_learning: true
+    use_sentiment: false
+    use_ml_interpretability: true
+    
+  # Debug options
+  debug:
+    save_model_predictions: false
+    log_all_orders: true
+    enable_profiling: false
