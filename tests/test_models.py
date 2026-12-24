@@ -28,14 +28,14 @@ class TestXGBoostModel:
         
     def test_feature_preparation(self):
         """Test feature preparation creates correct shape"""
-        # Create sample data
-        dates = pd.date_range(start='2024-01-01', periods=200, freq='15min')
+        # Create sample data: needs > 215 rows (200-period SMA + 15-row forward label)
+        dates = pd.date_range(start='2024-01-01', periods=300, freq='15min')
         df = pd.DataFrame({
-            'open': np.random.randn(200) + 1.1,
-            'high': np.random.randn(200) + 1.12,
-            'low': np.random.randn(200) + 1.08,
-            'close': np.random.randn(200) + 1.1,
-            'volume': np.random.randint(1000, 10000, 200)
+            'open': np.random.randn(300) + 1.1,
+            'high': np.random.randn(300) + 1.12,
+            'low': np.random.randn(300) + 1.08,
+            'close': np.random.randn(300) + 1.1,
+            'volume': np.random.randint(1000, 10000, 300)
         }, index=dates)
         
         X, y = self.model.prepare_features(df)
