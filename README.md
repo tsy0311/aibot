@@ -105,6 +105,14 @@ python scripts/run_live.py
 docker compose up -d
 ```
 
+InfluxDB (`8086`), Redis (`6379`) and Grafana (`3000`) are published on `127.0.0.1` only, so other machines cannot reach them. To use another host address, set `INFRA_BIND_HOST` in `.env` or the shell. Scripts run on the host then need the same address in `INFLUXDB_URL` and `REDIS_HOST`:
+
+```bash
+INFRA_BIND_HOST=192.168.1.10 docker compose up -d
+```
+
+`INFRA_BIND_HOST=0.0.0.0` publishes on all interfaces. Redis has no password in this setup, so only do this on a trusted network or behind a firewall.
+
 ## Known Issues / To Fix
 
 1. `scripts/backtest.py` currently calls `Backtester.download_data(...)`, but `download_data` is not implemented in `src/utils/backtester.py`.
